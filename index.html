@@ -8,7 +8,6 @@
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
-    /* Styling kustom untuk slider progress audio */
     input[type="range"].audio-scrubber {
       -webkit-appearance: none;
       appearance: none;
@@ -30,11 +29,11 @@
       margin-top: -4px;
       box-shadow: 0 0 8px rgba(129, 140, 248, 0.8);
     }
-	@media screen and (max-width: 768px) {
-  input, textarea, select {
-    font-size: 16px !important;
-  }
-}
+    @media screen and (max-width: 768px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans p-4 md:p-8">
@@ -44,7 +43,7 @@
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-          <!-- Logo Mikrofon Putih (Disesuaikan dengan tema MiniTTS Nusantara) -->
+          <!-- Logo Mikrofon Putih -->
           <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 border border-indigo-400/30">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 text-white">
               <path d="M8.25 4.5a3.75 3.75 0 1 1 7.5 0v8.25a3.75 3.75 0 1 1-7.5 0V4.5Z" />
@@ -53,12 +52,12 @@
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-2xl font-bold text-white tracking-tight">TTS Indonesia</h1>
+              <h1 class="text-2xl font-bold text-white tracking-tight">MiniTTS Nusantara</h1>
               <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full">
-                GRATIS BUT LIMITED • PAKAI KEY SENDIRI
+                GRATIS • PAKAI KEY SENDIRI
               </span>
             </div>
-            <p class="text-sm text-slate-400">Text-to-Speech Bahasa Indonesia • Monolog & Antrean Naskah</p>
+            <p class="text-sm text-slate-400">Studio Text-to-Speech Bahasa Indonesia • Monolog & Antrean Naskah MP3</p>
           </div>
         </div>
 
@@ -167,9 +166,17 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Naskah Bahasa Indonesia</label>
-          <textarea id="scriptText" rows="4" placeholder="Ketik teks yang ingin diubah menjadi suara di sini..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500">Halo semuanya! Selamat datang kembali di channel ini. Hari ini kita bakal bahas cara bikin aplikasi text-to-speech sendiri pakai Gemini API.</textarea>
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs font-medium text-slate-400">Naskah Bahasa Indonesia</label>
+            <span class="text-[11px] text-slate-400">
+              Tips: Apit kata dengan <code class="text-amber-300 bg-slate-950 px-1.5 py-0.5 rounded">"..."</code> untuk menekankan pengucapan.
+            </span>
+          </div>
+          <textarea id="scriptText" rows="4" oninput="renderMonologEmphasisPreview()" placeholder='Ketik teks di sini. Contoh: Hari ini kita bahas fitur "rahasia" yang "sangat penting".' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500">Halo semuanya! Selamat datang kembali. Hari ini kita bahas fitur "penting" yang bikin suara terdengar lebih "hidup".</textarea>
+
+          <!-- Indikator Kata Bertanda Kutip yang Ditekankan -->
+          <div id="monologEmphasisBox" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 pt-0.5"></div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -196,11 +203,10 @@
           </span>
         </div>
 
-        <!-- Stage Gelap dengan Info Tokoh & Animasi Equalizer Bar -->
         <div class="relative overflow-hidden rounded-2xl bg-gradient-to-b from-slate-950 via-[#0b1120] to-slate-950 border border-slate-800/90 px-6 py-8 text-center shadow-inner">
           <div class="space-y-1.5">
             <p id="fileNameLabel" class="text-xs font-mono text-indigo-400 tracking-wide">
-              tts_naratorcewek_zephyr.mp3
+              monolog_naratorcewek_zephyr.mp3
             </p>
             <h4 id="masterCharTitle" class="text-xl font-bold text-white">
               Narator Cewek (Zephyr)
@@ -210,14 +216,11 @@
             </p>
           </div>
 
-          <!-- Animasi Equalizer Visualizer (24 Bar) -->
           <div id="visualizerContainer" class="mt-7 h-16 flex items-end justify-center gap-1.5 px-4" aria-hidden="true"></div>
         </div>
 
-        <!-- Hidden Native Audio Element -->
         <audio id="audioPlayer" crossorigin="anonymous" class="hidden"></audio>
 
-        <!-- Scrubber / Progress Bar & Indikator Waktu -->
         <div class="space-y-1.5">
           <input 
             type="range" 
@@ -235,7 +238,6 @@
           </div>
         </div>
 
-        <!-- Dua Tombol Aksi Besar (Putar & Unduh .MP3) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <button 
             type="button"
@@ -267,7 +269,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-indigo-300">Antrean Naskah Multi-Tokoh</h2>
-            <p class="text-xs text-slate-400">Semua tokoh (termasuk tokoh buatanmu) otomatis tersedia di daftar ini.</p>
+            <p class="text-xs text-slate-400">Gunakan tanda <code class="text-amber-300">"..."</code> pada kata tertentu agar lebih ditekankan.</p>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="openCharModal()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3 py-1.5 rounded-lg transition">
@@ -291,7 +293,7 @@
           <div class="md:col-span-2 flex gap-2 items-end">
             <div class="flex-1">
               <label class="block text-xs text-slate-400 mb-1">Kalimat yang Dibacakan</label>
-              <input type="text" id="qLineText" placeholder="Ketik kalimat dialog di sini..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" onkeydown="if(event.key==='Enter') addQueueItem()" />
+              <input type="text" id="qLineText" placeholder='Contoh: Dia bilang ini "sangat berbahaya"!' class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" onkeydown="if(event.key==='Enter') addQueueItem()" />
             </div>
             <button type="button" onclick="addQueueItem()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg text-sm transition whitespace-nowrap">
               + Tambah
@@ -304,7 +306,7 @@
             ⚡ Input Cepat Banyak Baris Sekaligus (Format: <code class="text-indigo-400">NamaTokoh: Kalimat</code>)
           </summary>
           <div class="mt-3 space-y-2">
-            <textarea id="bulkInput" rows="4" placeholder="Narator Cewek: Halo semuanya, apa kabar?&#10;Guru: Selamat pagi, hari ini kita mulai belajar ya.&#10;Emak-emak: Jangan lupa sarapan dulu!" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs font-mono"></textarea>
+            <textarea id="bulkInput" rows="4" placeholder='Narator Cewek: Halo semuanya, ada kabar "penting" nih!&#10;Guru: Ingat, ini "wajib" dikerjakan sebelum besok.' class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs font-mono"></textarea>
             <button type="button" onclick="parseBulkInput()" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
               Masukkan ke Daftar Antrean
             </button>
@@ -427,7 +429,6 @@
     let queueItems = [];
     let isBatchRunning = false;
 
-    // Web Audio API untuk Visualizer Equalizer Real-Time
     let audioCtx = null;
     let analyser = null;
     let dataArray = null;
@@ -449,14 +450,54 @@
 
       updateQuotaUI();
       renderCharacters();
+      renderMonologEmphasisPreview();
       renderQueue();
     });
+
+    // ==========================================
+    // FITUR PENEKANAN KATA TANDA KUTIP GANDA ("...")
+    // ==========================================
+    function extractQuotedWords(text) {
+      const matches = [...(text || "").matchAll(/"([^"]+)"/g)];
+      return matches.map(m => m[1].trim()).filter(Boolean);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildEmphasisInstruction(text) {
+      const quoted = extractQuotedWords(text);
+      if (quoted.length === 0) return "";
+      const listStr = quoted.map(w => `"${w}"`).join(", ");
+      return `\nEMPHASIS RULE: Pronounce words or phrases enclosed in double quotes ("...") with noticeable vocal stress, stronger emphasis, and clearer articulation than surrounding words. Do NOT say the word "quote" aloud. Emphasized targets: ${listStr}.`;
+    }
+
+    function renderMonologEmphasisPreview() {
+      const text = document.getElementById("scriptText").value;
+      const box = document.getElementById("monologEmphasisBox");
+      const quoted = extractQuotedWords(text);
+
+      if (quoted.length === 0) {
+        box.innerHTML = `<span class="text-slate-500">Tidak ada kata bertanda kutip ganda ("...") yang ditekankan saat ini.</span>`;
+        return;
+      }
+
+      const chips = quoted.map(w =>
+        `<span class="bg-amber-500/15 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md font-semibold">"${escapeHtml(w)}"</span>`
+      ).join("");
+
+      box.innerHTML = `<span class="text-amber-200/90 font-medium">Kata ditekankan:</span> ${chips}`;
+    }
 
     // ==========================================
     // EQUALIZER VISUALIZER & AUDIO SCRUBBER
     // ==========================================
     function initVisualizerBars() {
-      // Pola tinggi awal gelombang saat diam (seperti tampilan idle)
       const idleHeights = [22, 38, 52, 34, 18, 28, 46, 62, 42, 24, 36, 54, 48, 26, 20, 44, 58, 36, 24, 48, 34, 28, 20, 16];
       visualizerContainer.innerHTML = Array.from({ length: NUM_BARS }, (_, i) => {
         const h = idleHeights[i % idleHeights.length];
@@ -499,7 +540,6 @@
           bar.style.height = `${heightPct}%`;
         });
       } else {
-        // Fallback animasi gelombang halus jika AudioContext diblokir
         bars.forEach((bar, i) => {
           const wave = Math.sin(Date.now() / 120 + i * 0.6) * 35 + 50;
           bar.style.height = `${Math.round(wave)}%`;
@@ -727,18 +767,18 @@
           <div onclick="selectCharacter('${c.id}')" class="relative cursor-pointer border ${borderClass} p-3 rounded-xl transition select-none">
             ${c.custom ? `<button type="button" onclick="deleteCustomCharacter(event, '${c.id}')" title="Hapus tokoh" class="absolute top-1.5 right-1.5 text-[10px] bg-slate-900 hover:bg-rose-600 text-slate-300 hover:text-white w-5 h-5 rounded-full flex items-center justify-center">✕</button>` : ""}
             <div class="flex items-center justify-between gap-1 pr-4">
-              <span class="font-bold text-sm text-white truncate">${c.name}</span>
+              <span class="font-bold text-sm text-white truncate">${escapeHtml(c.name)}</span>
             </div>
             <div class="mt-1 flex items-center justify-between text-[11px]">
-              <span class="text-slate-400 truncate">${c.desc}</span>
-              <span class="bg-slate-950 text-indigo-300 px-1.5 py-0.5 rounded font-mono">${c.voice}</span>
+              <span class="text-slate-400 truncate">${escapeHtml(c.desc)}</span>
+              <span class="bg-slate-950 text-indigo-300 px-1.5 py-0.5 rounded font-mono">${escapeHtml(c.voice)}</span>
             </div>
           </div>
         `;
       }).join("");
 
       qSelect.innerHTML = allChars.map(c => 
-        `<option value="${c.id}">${c.name} (${c.voice})</option>`
+        `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.voice)})</option>`
       ).join("");
     }
 
@@ -835,7 +875,7 @@
       }
       if (!text) return alert("Naskah tidak boleh kosong.");
 
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(text.replace(/"/g, ""));
       utterance.lang = "id-ID";
       const idVoice = synth.getVoices().find(v => v.lang.includes("id-ID"));
       if (idVoice) utterance.voice = idVoice;
@@ -862,11 +902,11 @@
       statusMsg.className = "text-sm text-indigo-400 flex-1";
 
       try {
-        const prompt = `${stylePrompt}\n\nNow say ONLY the following Indonesian line, exactly as written:\n"${text}"`;
+        const emphasisNote = buildEmphasisInstruction(text);
+        const prompt = `${stylePrompt}${emphasisNote}\n\nSay ONLY the following Indonesian line naturally:\n${text}`;
         const mp3Blob = await callGeminiTtsMp3(apiKey, voiceName, prompt);
         const audioUrl = URL.createObjectURL(mp3Blob);
 
-        // Ambil nama tokoh aktif untuk label Pemutar Audio Master
         const activeChar = getAllCharacters().find(c => c.id === activeCharacterId);
         const charDisplayName = activeChar && activeChar.voice === voiceName ? activeChar.name : "Suara Kustom";
         const slugChar = charDisplayName.toLowerCase().replace(/[^a-z0-9]/g, "") || "suara";
@@ -875,7 +915,6 @@
         player.src = audioUrl;
         player.load();
 
-        // Update tampilan Pemutar Audio Master
         document.getElementById("fileNameLabel").textContent = fileName;
         document.getElementById("masterCharTitle").textContent = `${charDisplayName} (${voiceName})`;
         document.getElementById("masterSubtitle").textContent = "Mode Monolog • Siap diputar";
@@ -977,8 +1016,8 @@
       const c1 = allChars[0];
       const c2 = allChars[2] || allChars[1];
       queueItems = [
-        { id: 1, charName: c1.name, voice: c1.voice, style: c1.style, direction: "Santai, membuka cerita", text: "Halo semuanya, hari ini kita kedatangan tamu spesial!", status: "belum", blob: null, url: null },
-        { id: 2, charName: c2.name, voice: c2.voice, style: c2.style, direction: "Ramah dan jelas", text: "Terima kasih! Senang sekali bisa berbagi cerita di sini.", status: "belum", blob: null, url: null }
+        { id: 1, charName: c1.name, voice: c1.voice, style: c1.style, direction: "Santai, membuka cerita", text: 'Halo semuanya, hari ini ada kabar "spesial" buat kalian!', status: "belum", blob: null, url: null },
+        { id: 2, charName: c2.name, voice: c2.voice, style: c2.style, direction: "Ramah dan jelas", text: 'Ingat ya, bagian ini "sangat penting" untuk dipahami.', status: "belum", blob: null, url: null }
       ];
       renderQueue();
     }
@@ -1010,8 +1049,9 @@
         ? `\nSCENE CONTEXT (do not read aloud): Previous line spoken by ${prevItem.charName}: "${prevItem.text}"`
         : "";
       const dirNote = item.direction ? `\nDelivery direction: ${item.direction}` : "";
+      const emphasisNote = buildEmphasisInstruction(item.text);
 
-      const fullPrompt = `${item.style}${contextNote}${dirNote}\n\nNow say ONLY the following Indonesian line, exactly as written:\n"${item.text}"`;
+      const fullPrompt = `${item.style}${contextNote}${dirNote}${emphasisNote}\n\nSay ONLY the following Indonesian line naturally:\n${item.text}`;
 
       try {
         const blob = await callGeminiTtsMp3(apiKey, item.voice, fullPrompt);
@@ -1099,20 +1139,28 @@
       container.innerHTML = queueItems.map((item, index) => {
         const num = String(index + 1).padStart(2, "0");
         const fileName = `${num}_${item.charName.toLowerCase().replace(/\s+/g, "")}.mp3`;
+        const quoted = extractQuotedWords(item.text);
 
         let badge = `<span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Belum</span>`;
         if (item.status === "proses") badge = `<span class="text-xs px-2 py-0.5 rounded bg-indigo-600 text-white animate-pulse">Memproses...</span>`;
         if (item.status === "selesai") badge = `<span class="text-xs px-2 py-0.5 rounded bg-emerald-600/30 text-emerald-300 border border-emerald-600/50">Selesai</span>`;
         if (item.status === "error") badge = `<span class="text-xs px-2 py-0.5 rounded bg-rose-600/30 text-rose-300 border border-rose-600/50">Gagal</span>`;
 
+        const emphasisBadges = quoted.length > 0
+          ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">
+               <span class="text-[11px] text-amber-300/90">Penekanan:</span>
+               ${quoted.map(w => `<span class="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded">"${escapeHtml(w)}"</span>`).join("")}
+             </div>`
+          : "";
+
         return `
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-indigo-400">#${index + 1}</span>
-                <span class="text-xs font-mono text-slate-400">${fileName}</span>
+                <span class="text-xs font-mono text-slate-400">${escapeHtml(fileName)}</span>
                 ${badge}
-                <span class="text-xs text-slate-300 font-semibold">• ${item.charName} (${item.voice})</span>
+                <span class="text-xs text-slate-300 font-semibold">• ${escapeHtml(item.charName)} (${escapeHtml(item.voice)})</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <button onclick="generateSingleQueueItem(${index})" ${item.status === "proses" ? "disabled" : ""} class="text-xs bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white px-2.5 py-1 rounded-lg transition">
@@ -1127,9 +1175,10 @@
               </div>
             </div>
 
-            ${item.direction ? `<p class="text-xs text-amber-300/90">Arah: ${item.direction}</p>` : ""}
-            <p class="text-sm text-slate-100">"${item.text}"</p>
-            ${item.errorMsg ? `<p class="text-xs text-rose-400">⚠️ ${item.errorMsg}</p>` : ""}
+            ${item.direction ? `<p class="text-xs text-amber-300/90">Arah: ${escapeHtml(item.direction)}</p>` : ""}
+            <p class="text-sm text-slate-100">"${escapeHtml(item.text)}"</p>
+            ${emphasisBadges}
+            ${item.errorMsg ? `<p class="text-xs text-rose-400">⚠️ ${escapeHtml(item.errorMsg)}</p>` : ""}
             ${item.status === "selesai" ? `<audio controls src="${item.url}" class="w-full h-8 mt-1"></audio>` : ""}
           </div>
         `;
